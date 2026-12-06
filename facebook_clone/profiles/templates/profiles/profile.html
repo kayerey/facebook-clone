@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+    <link rel="stylesheet" href="{% static 'profiles/style.css' %}">
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="navbar-logo">facebook</div>
+        <input class="navbar-search" type="text" placeholder="Search">
+    </div>
+
+    <div class="top-section">
+        <div class="container">
+
+            <div class="cover"></div>
+
+            <div class="profile-header">
+
+                {% if profile.profile_picture %}
+                    <img class="avatar" src="{{ profile.profile_picture.url }}" alt="Profile picture">
+                {% else %}
+                    <div class="avatar avatar-empty"></div>
+                {% endif %}
+
+                <div class="profile-info">
+                    {% if profile %}
+                        <h1>{{ profile.name }}</h1>
+                        <p class="bio">{{ profile.bio }}</p>
+                    {% else %}
+                        <h1>No profile yet</h1>
+                        <p class="bio">Add one in the admin site.</p>
+                    {% endif %}
+                </div>
+
+                {% if profile %}
+                <form class="upload-form" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <label class="upload-button" for="profile_picture">Change photo</label>
+                    <input type="file" id="profile_picture" name="profile_picture"
+                           accept="image/*" onchange="this.form.submit()">
+                    {% if error %}
+                        <p class="error">{{ error }}</p>
+                    {% endif %}
+                </form>
+                {% endif %}
+
+            </div>
+
+            <div class="tabs">
+                <a class="tab active" href="#">Posts</a>
+                <a class="tab" href="#">About</a>
+                <a class="tab" href="#">Friends</a>
+                <a class="tab" href="#">Photos</a>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="container content">
+
+        <div class="left-column">
+            {% if profile %}
+            <div class="card">
+                <h2>Intro</h2>
+                {% if profile.lives_in %}
+                    <p>Lives in <strong>{{ profile.lives_in }}</strong></p>
+                {% endif %}
+                {% if profile.works_at %}
+                    <p>Works at <strong>{{ profile.works_at }}</strong></p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="feed">
+
+            {% if profile %}
+            <div class="card">
+                <form method="post" action="{% url 'create_post' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="composer-top">
+                        {% if profile.profile_picture %}
+                            <img class="avatar-small" src="{{ profile.profile_picture.url }}" alt="">
+                        {% else %}
+                            <div class="avatar-small avatar-empty"></div>
+                        {% endif %}
+                        <textarea name="text" rows="3" placeholder="What's on your mind, {{ profile.name }}?"></textarea>
+                    </div>
+
+                    <div class="composer-bottom">
+                        <label class="photo-button" id="photo-label" for="post_image">📷 Photo</label>
+                        <input type="file" id="post_image" name="image" accept="image/*"
+                               onchange="document.getElementById('photo-label').textContent = '✅ Photo selected'">
+                        <button class="post-button" type="submit">Post</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            {% for post in posts %}
+            <div class="card post" id="post-{{ post.id }}">
+
+                <div class="post-header">
+                    {% if profile.profile_picture %}
+                        <img class="avatar-small" src="{{ profile.profile_picture.url }}" alt="">
+                    {% else %}
+                        <div class="avatar-small avatar-empty"></div>
+                    {% endif %}
+                    <div>
+                        <strong>{{ profile.name }}</strong>
+                        <div class="post-time">{{ post.created_at|timesince }} ago</div>
+                    </div>
+                </div>
+
+                {% if post.text %}
+                    <div class="post-text">{{ post.text|linebreaks }}</div>
+                {% endif %}
+
+                {% if post.image %}
+                    <img class="post-image" src="{{ post.image.url }}" alt="Post photo">
+                {% endif %}
+
+                {% if post.likes or post.comment_set.count %}
+                <div class="post-counts">
+                    <span>{% if post.likes %}👍 {{ post.likes }}{% endif %}</span>
+                    <span>{% if post.comment_set.count %}{{ post.comment_set.count }} comment{{ post.comment_set.count|pluralize }}{% endif %}</span>
+                </div>
+                {% endif %}
+
+                <div class="post-actions">
+                    <form method="post" action="{% url 'like_post' post.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="action-button {% if post.id in liked_posts %}liked{% endif %}">👍 Like</button>
+                    </form>
+                    <label class="action-button" for="comment-{{ post.id }}">💬 Comment</label>
+                </div>
+
+                <div class="comments">
+                    {% for comment in post.comment_set.all %}
+                    <div class="comment">
+                        {% if profile.profile_picture %}
+                            <img class="avatar-tiny" src="{{ profile.profile_picture.url }}" alt="">
+                        {% else %}
+                            <div class="avatar-tiny avatar-empty"></div>
+                        {% endif %}
+                        <div>
+                            <div class="comment-bubble">
+                                <strong>{{ profile.name }}</strong>
+                                <p>{{ comment.text }}</p>
+                            </div>
+                            <div class="comment-time">{{ comment.created_at|timesince }} ago</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <form class="comment-form" method="post" action="{% url 'add_comment' post.id %}">
+                        {% csrf_token %}
+                        <input type="text" id="comment-{{ post.id }}" name="text" maxlength="300"
+                               placeholder="Write a comment..." autocomplete="off">
+                    </form>
+                </div>
+
+            </div>
+            {% empty %}
+                {% if profile %}
+                <p class="no-posts">No posts yet. Write your first one above!</p>
+                {% endif %}
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</body>
+</html>
